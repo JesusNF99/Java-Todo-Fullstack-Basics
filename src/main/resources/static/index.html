@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-color: #bb86fc;
+            --secondary-text: #b0b0b0;
+            --input-bg: #2c2c2c;
+            --border-color: #333;
+            --danger-color: #cf6679;
+            --success-color: #03dac6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 300;
+            margin-bottom: 2rem;
+            color: var(--accent-color);
+        }
+
+        h2 {
+            font-weight: 400;
+            margin-top: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        button.primary {
+            background-color: var(--accent-color);
+            color: #000;
+        }
+        button.primary:hover { opacity: 0.9; }
+
+        .error-message {
+            color: var(--danger-color);
+            margin-bottom: 1rem;
+            text-align: center;
+            display: none;
+        }
+
+        ul { list-style: none; padding: 0; }
+
+        li {
+            background-color: var(--card-bg);
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .task-info { flex-grow: 1; }
+        .task-title { font-weight: bold; font-size: 1.1rem; }
+        .task-desc { font-size: 0.9rem; color: var(--secondary-text); }
+
+        .task-actions button {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+        .task-actions button.edit-btn { color: var(--success-color); }
+        .task-actions button.delete-btn { color: var(--danger-color); }
+        .task-actions button:hover { background-color: rgba(255,255,255,0.1); }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .modal-header h2 { margin: 0; border: none; }
+        .close-btn {
+            color: var(--secondary-text);
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-btn:hover { color: var(--text-color); }
+        .modal-body { padding: 1.5rem 0; }
+        .modal-body .input-group { flex-direction: column; }
+        .modal-body input { width: 100%; box-sizing: border-box; }
+        .modal-footer {
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Mi ToDo List 🚀</h1>
+
+    <div class="input-group">
+        <input type="text" id="title" placeholder="Título">
+        <input type="text" id="description" placeholder="Descripción">
+    </div>
+    <div id="error-message" class="error-message"></div>
+    <button class="primary" onclick="createTask()" style="width: 100%">Crear tarea</button>
+
+    <h2>Lista de tareas</h2>
+    <ul id="taskList"></ul>
+</div>
+
+<!-- Update Task Modal -->
+<div id="updateModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Editar Tarea</h2>
+            <span class="close-btn" onclick="closeUpdateModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="update-id">
+            <div class="input-group">
+                <input type="text" id="update-title" placeholder="Título">
+                <input type="text" id="update-description" placeholder="Descripción">
+            </div>
+            <div id="update-error-message" class="error-message"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="primary" onclick="updateTask()">Guardar Cambios</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/tasks";
+
+    // --- DOM Elements ---
+    const taskList = document.getElementById("taskList");
+    const errorDiv = document.getElementById("error-message");
+    const updateErrorDiv = document.getElementById("update-error-message");
+    const updateModal = document.getElementById("updateModal");
+
+    // --- Load Tasks ---
+    async function loadTasks() {
+        try {
+            const res = await fetch(API_URL);
+            const tasks = await res.json();
+            taskList.innerHTML = "";
+            tasks.forEach(task => {
+                const li = document.createElement("li");
+                li.innerHTML = `
+                    <div class="task-info">
+                        <span class="task-title">${task.title}</span>
+                        <span class="task-desc">${task.description || ''}</span>
+                    </div>
+                    <div class="task-actions">
+                        <button class="edit-btn" onclick='openUpdateModal(${task.id}, "${task.title}", "${task.description || ''}")' title="Editar">✏️</button>
+                        <button class="delete-btn" onclick="deleteTask(${task.id})" title="Eliminar">❌</button>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+        } catch (error) {
+            console.error("Error cargando tareas:", error);
+            errorDiv.textContent = "No se pudieron cargar las tareas.";
+            errorDiv.style.display = "block";
+        }
+    }
+
+    // --- Create Task ---
+    async function createTask() {
+        const titleInput = document.getElementById("title");
+        const descInput = document.getElementById("description");
+        errorDiv.style.display = "none";
+
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: titleInput.value, description: descInput.value, completed: false })
+            });
+            if (!response.ok) throw new Error(await response.text());
+            titleInput.value = "";
+            descInput.value = "";
+            loadTasks();
+        } catch (error) {
+            errorDiv.textContent = error.message;
+            errorDiv.style.display = "block";
+        }
+    }
+
+    // --- Delete Task ---
+    async function deleteTask(id) {
+        try {
+            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+            loadTasks();
+        } catch (error) {
+            console.error("Error eliminando tarea:", error);
+        }
+    }
+
+    // --- Update Task ---
+    function openUpdateModal(id, title, description) {
+        document.getElementById('update-id').value = id;
+        document.getElementById('update-title').value = title;
+        document.getElementById('update-description').value = description;
+        updateErrorDiv.style.display = "none";
+        updateModal.style.display = "flex";
+    }
+
+    function closeUpdateModal() {
+        updateModal.style.display = "none";
+    }
+
+    async function updateTask() {
+        const id = document.getElementById('update-id').value;
+        const title = document.getElementById('update-title').value;
+        const description = document.getElementById('update-description').value;
+        updateErrorDiv.style.display = "none";
+
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, description, completed: false }) // Asumimos que no se actualiza 'completed' aquí
+            });
+            if (!response.ok) throw new Error(await response.text());
+            closeUpdateModal();
+            loadTasks();
+        } catch (error) {
+            updateErrorDiv.textContent = error.message;
+            updateErrorDiv.style.display = "block";
+        }
+    }
+
+    // --- Initial Load ---
+    loadTasks();
+
+    // Close modal if user clicks outside of it
+    window.onclick = function(event) {
+        if (event.target == updateModal) {
+            closeUpdateModal();
+        }
+    }
+</script>
+
+</body>
+</html>
